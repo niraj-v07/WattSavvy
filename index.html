@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WattSavvy by StrongBridge — Smart Energy Monitoring Prototype</title>
+  <meta name="description" content="Interactive demonstration prototype for WattSavvy, an IoT-based household electricity monitoring concept by StrongBridge using simulated room-wise readings.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Drawer Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <a href="#dashboard" class="brand-link" data-nav="dashboard" aria-label="WattSavvy Dashboard">
+          <img
+            src="assets/StrongBridge-Logo.jpeg"
+            alt="StrongBridge WattSavvy official logo"
+            class="brand-logo"
+          >
+        </a>
+        <p class="brand-caption">Smart Energy Prototype</p>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-group-label">Monitor</span>
+        <button type="button" class="nav-item active" data-nav="dashboard" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="rooms">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"></path>
+            <path d="M10 21v-6h4v6"></path>
+          </svg>
+          <span>Room Monitoring</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="analytics">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18"></path>
+            <path d="M7 15v-4"></path>
+            <path d="M12 15V7"></path>
+            <path d="M17 15v-7"></path>
+          </svg>
+          <span>Energy Analytics</span>
+        </button>
+
+        <span class="nav-group-label">Manage</span>
+        <button type="button" class="nav-item" data-nav="bill">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 3h16v18l-2.5-1.6L15 21l-3-1.8L9 21l-2.5-1.6L4 21V3z"></path>
+            <path d="M8 8h8"></path>
+            <path d="M8 12h6"></path>
+          </svg>
+          <span>Bill Estimator</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="recommendations">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M12 2a7 7 0 0 0-4 12.74c.63.48 1 1.24 1 2.04V17h6v-.22c0-.8.37-1.56 1-2.04A7 7 0 0 0 12 2z"></path>
+          </svg>
+          <span>Smart Recommendations</span>
+          <span class="nav-badge" id="navRecCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sim-status-card">
+          <div class="sim-status-head">
+            <span class="pulse-dot" id="sidebarPulse"></span>
+            <span id="sidebarSimText">Simulation Active</span>
+          </div>
+          <p class="sim-status-note">No hardware connected. Readings update locally every 3s.</p>
+          <p class="sim-status-meta">Last tick: <span id="lastUpdatedSidebar">--:--:--</span></p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-shell">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+          </button>
+
+          <img
+            src="assets/StrongBridge-Logo.jpeg"
+            alt="StrongBridge WattSavvy official logo"
+            class="mobile-brand-logo"
+          >
+
+          <div class="topbar-title-group">
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">Household electricity overview using simulated readings</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="demo-badge" role="status" aria-label="Demonstration mode using simulated data">
+            <span class="demo-badge-dot"></span>
+            <span>DEMO MODE – SIMULATED DATA</span>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" id="toggleSimBtn" aria-pressed="false">
+            <svg id="simBtnIcon" class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+              <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+            <span id="simBtnLabel">Pause Demo</span>
+          </button>
+
+          <button type="button" class="icon-btn" id="manualRefreshBtn" title="Generate next simulated reading" aria-label="Generate next simulated reading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Views Container -->
+      <main class="content">
+        <!-- ===================== SECTION 1: DASHBOARD ===================== -->
+        <section class="view active" id="view-dashboard" data-view="dashboard" aria-labelledby="pageTitle">
+          <!-- Highest Consuming Room Spotlight Banner -->
+          <div class="highlight-banner" id="dashTopRoomBanner">
+            <div class="highlight-banner-main">
+              <span class="highlight-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"></path>
+                </svg>
+              </span>
+              <div>
+                <div class="highlight-eyebrow">Highest-Consuming Room (Simulated)</div>
+                <p class="highlight-text">
+                  <strong id="dashTopRoomName">Bedroom</strong> is leading current demand at
+                  <strong id="dashTopRoomWatts" class="tabular">-- W</strong>
+                  (<span id="dashTopRoomShare" class="tabular">--%</span> of household load) and
+                  <span id="dashTopRoomKwh" class="tabular">-- kWh</span> today.
+                </p>
+              </div>
+            </div>
+            <div class="highlight-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="dashInspectTopRoom">Inspect Room</button>
+              <button type="button" class="btn btn-primary btn-sm" data-nav="recommendations">View Tips</button>
+            </div>
+          </div>
+
+          <!-- KPI Cards Row -->
+          <div class="kpi-grid">
+            <article class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Current Power Draw</span>
+                <span class="status-pill status-neutral" id="kpiLoadStatus">Moderate</span>
+              </div>
+              <div class="kpi-value tabular" id="kpiTotalWatts">-- W</div>
+              <div class="kpi-foot">
+                <span class="kpi-delta" id="kpiPowerDelta">-- vs previous</span>
+                <span class="kpi-note">Simulated live sum</span>
+              </div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Today's Consumption</span>
+                <span class="kpi-icon-wrap" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"></path>
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value tabular" id="kpiTodayKwh">-- kWh</div>
+              <div class="kpi-foot">
+                <span class="kpi-meta tabular" id="kpiDailyTarget">Target: -- kWh/day</span>
+                <span class="kpi-note tabular" id="kpiTodayCost">≈ ₹-- today</span>
+              </div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Estimated Monthly Bill</span>
+                <span class="kpi-icon-wrap" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 4h12M6 9h12M9 4c4 0 5 2 5 5s-1 5-5 5H6l7 7"></path>
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value tabular" id="kpiEstBill">₹--</div>
+              <div class="kpi-foot">
+                <span class="kpi-meta tabular" id="kpiProjKwh">Projected: -- kWh/mo</span>
+                <span class="kpi-note tabular" id="kpiTariffTag">@ ₹7.00/kWh</span>
+              </div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Monthly Budget</span>
+                <button type="button" class="link-btn" data-nav="bill">Edit</button>
+              </div>
+              <div class="kpi-value tabular" id="kpiBudgetVal">₹--</div>
+              <div class="progress-track kpi-progress" role="progressbar" aria-label="Estimated bill versus monthly budget" id="kpiBudgetBarWrap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-fill" id="kpiBudgetBar"></div>
+              </div>
+              <div class="kpi-foot">
+                <span class="kpi-meta tabular" id="kpiBudgetPct">--% projected</span>
+                <span class="kpi-note tabular" id="kpiBudgetRemain">-- left</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Chart + Room Cards Split -->
+          <div class="dashboard-main-grid">
+            <!-- Consumption History Graph -->
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Consumption History</h2>
+                  <p class="card-subtitle" id="dashChartSubtitle">Simulated rolling household power readings (Watts)</p>
+                </div>
+                <div class="segmented-control" role="tablist" aria-label="Dashboard chart metric">
+                  <button type="button" class="seg-btn active" data-dash-chart="live" role="tab" aria-selected="true">Live (W)</button>
+                  <button type="button" class="seg-btn" data-dash-chart="hourly" role="tab" aria-selected="false">Today (kWh)</button>
+                </div>
+              </div>
+              <div class="chart-wrap chart-wrap-lg">
+                <canvas id="dashHistoryChart" aria-label="Household consumption history chart"></canvas>
+              </div>
+            </article>
+
+            <!-- Room-wise Quick Cards -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Room-Wise Load</h2>
+                  <p class="card-subtitle">Click a room to inspect its circuit profile</p>
+                </div>
+                <button type="button" class="link-btn" data-nav="rooms">View all →</button>
+              </div>
+              <div class="dash-rooms-list" id="dashRoomsList">
+                <!-- Populated by JS -->
+              </div>
+            </article>
+          </div>
+
+          <!-- Bottom Insights & Product Concept Row -->
+          <div class="dashboard-bottom-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Active Saving Suggestions</h2>
+                  <p class="card-subtitle">Rule-based prototype tips from simulated load</p>
+                </div>
+                <button type="button" class="link-btn" data-nav="recommendations">All tips →</button>
+              </div>
+              <div class="mini-rec-list" id="dashMiniRecs">
+                <!-- Populated by JS -->
+              </div>
+            </article>
+
+            <article class="card concept-card">
+              <div class="card-header">
+                <div>
+                  <span class="subtle-tag">Concept Overview</span>
+                  <h2 class="card-title">How WattSavvy Works</h2>
+                </div>
+              </div>
+              <p class="concept-desc">
+                WattSavvy is a household electricity monitoring product concept by <strong>StrongBridge</strong>.
+                It is designed to install near household MCB circuits using non-invasive CT sensors and send room-wise readings over an ESP32 Wi-Fi connection to a mobile dashboard.
+              </p>
+              <div class="concept-flow" aria-label="Planned system flow">
+                <div class="flow-step">
+                  <span class="flow-num">1</span>
+                  <div>
+                    <strong>CT Sensors</strong>
+                    <span>Clamp-on MCB circuits</span>
+                  </div>
+                </div>
+                <div class="flow-arrow" aria-hidden="true">→</div>
+                <div class="flow-step">
+                  <span class="flow-num">2</span>
+                  <div>
+                    <strong>ESP32 Wi-Fi</strong>
+                    <span>Planned data link</span>
+                  </div>
+                </div>
+                <div class="flow-arrow" aria-hidden="true">→</div>
+                <div class="flow-step">
+                  <span class="flow-num">3</span>
+                  <div>
+                    <strong>WattSavvy App</strong>
+                    <span>Room insights & bills</span>
+                  </div>
+                </div>
+              </div>
+              <p class="prototype-disclaimer">
+                Note: This web app is a demonstration prototype. Hardware is not connected and all readings shown are simulated locally in your browser.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 2: ROOM MONITORING ===================== -->
+        <section class="view" id="view-rooms" data-view="rooms" aria-label="Room Monitoring">
+          <div class="section-intro">
+            <p>Select a room below to inspect simulated load trends, compare its share of household demand, and toggle sample appliances to see how totals respond.</p>
+          </div>
+
+          <!-- 3 Selectable Room Cards -->
+          <div class="rooms-grid" id="roomSelectorGrid">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Selected Room Detail Workspace -->
+          <div class="room-detail-grid">
+            <article class="card room-detail-chart-card">
+              <div class="card-header">
+                <div>
+                  <div class="title-with-pill">
+                    <h2 class="card-title" id="selectedRoomTitle">Bedroom</h2>
+                    <span class="subtle-tag" id="selectedRoomCircuit">Simulated Circuit 1</span>
+                    <span class="status-pill status-peak" id="selectedRoomPeakBadge" hidden>Highest Room</span>
+                  </div>
+                  <p class="card-subtitle" id="selectedRoomSubtitle">Consumption history and share comparison (simulated data)</p>
+                </div>
+                <div class="segmented-control" role="tablist" aria-label="Room history range">
+                  <button type="button" class="seg-btn active" data-room-range="24h" role="tab" aria-selected="true">24 Hours</button>
+                  <button type="button" class="seg-btn" data-room-range="live" role="tab" aria-selected="false">Live (W)</button>
+                  <button type="button" class="seg-btn" data-room-range="7d" role="tab" aria-selected="false">7 Days</button>
+                </div>
+              </div>
+
+              <div class="inline-stats-row">
+                <div class="inline-stat">
+                  <span class="inline-stat-label">Current Power</span>
+                  <strong class="inline-stat-value tabular" id="detailPower">-- W</strong>
+                </div>
+                <div class="inline-stat">
+                  <span class="inline-stat-label">Today's Usage</span>
+                  <strong class="inline-stat-value tabular" id="detailTodayKwh">-- kWh</strong>
+                </div>
+                <div class="inline-stat">
+                  <span class="inline-stat-label">Household Share</span>
+                  <strong class="inline-stat-value tabular" id="detailShare">--%</strong>
+                </div>
+                <div class="inline-stat">
+                  <span class="inline-stat-label">Est. Monthly Cost</span>
+                  <strong class="inline-stat-value tabular" id="detailEstCost">₹--</strong>
+                </div>
+                <div class="inline-stat">
+                  <span class="inline-stat-label">Peak Recorded</span>
+                  <strong class="inline-stat-value tabular" id="detailPeakW">-- W</strong>
+                </div>
+              </div>
+
+              <div class="chart-wrap chart-wrap-lg">
+                <canvas id="roomDetailChart" aria-label="Selected room consumption history chart"></canvas>
+              </div>
+            </article>
+
+            <!-- Interactive Simulated Appliances Panel -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Simulated Appliances</h2>
+                  <p class="card-subtitle">Toggle loads to test live recalculations</p>
+                </div>
+                <span class="subtle-tag">Demo Controls</span>
+              </div>
+              <div class="appliance-list" id="applianceList">
+                <!-- Populated by JS -->
+              </div>
+              <div class="room-compare-mini">
+                <div class="room-compare-head">
+                  <span>Share vs Other Rooms</span>
+                  <span class="tabular" id="roomCompareSummary">--</span>
+                </div>
+                <div class="stacked-bar" id="roomShareStackedBar" aria-label="Household power share distribution">
+                  <!-- Populated by JS -->
+                </div>
+                <div class="stacked-legend" id="roomShareLegend"></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 3: ENERGY ANALYTICS ===================== -->
+        <section class="view" id="view-analytics" data-view="analytics" aria-label="Energy Analytics">
+          <div class="analytics-toolbar">
+            <div class="segmented-control segmented-lg" role="tablist" aria-label="Analytics timeframe">
+              <button type="button" class="seg-btn active" data-analytics-period="daily" role="tab" aria-selected="true">Daily</button>
+              <button type="button" class="seg-btn" data-analytics-period="weekly" role="tab" aria-selected="false">Weekly</button>
+              <button type="button" class="seg-btn" data-analytics-period="monthly" role="tab" aria-selected="false">Monthly</button>
+            </div>
+
+            <div class="segmented-control" role="tablist" aria-label="Analytics chart style">
+              <button type="button" class="seg-btn active" data-analytics-mode="stacked" role="tab" aria-selected="true">Stacked</button>
+              <button type="button" class="seg-btn" data-analytics-mode="compare" role="tab" aria-selected="false">Compare Rooms</button>
+              <button type="button" class="seg-btn" data-analytics-mode="total" role="tab" aria-selected="false">Total Trend</button>
+            </div>
+          </div>
+
+          <!-- Summary Strip -->
+          <div class="kpi-grid">
+            <article class="card kpi-card kpi-compact">
+              <span class="kpi-label" id="anTotalLabel">Total Usage (24h)</span>
+              <div class="kpi-value tabular" id="anTotalKwh">-- kWh</div>
+              <span class="kpi-note" id="anTotalNote">Simulated sample dataset</span>
+            </article>
+            <article class="card kpi-card kpi-compact">
+              <span class="kpi-label" id="anAvgLabel">Hourly Average</span>
+              <div class="kpi-value tabular" id="anAvgKwh">-- kWh</div>
+              <span class="kpi-note" id="anAvgNote">Across all 3 rooms</span>
+            </article>
+            <article class="card kpi-card kpi-compact">
+              <span class="kpi-label">Peak Window</span>
+              <div class="kpi-value tabular" id="anPeakKwh">-- kWh</div>
+              <span class="kpi-note" id="anPeakTime">--</span>
+            </article>
+            <article class="card kpi-card kpi-compact">
+              <span class="kpi-label">Estimated Period Cost</span>
+              <div class="kpi-value tabular" id="anEstCost">₹--</div>
+              <span class="kpi-note tabular" id="anTariffNote">@ ₹7.00/kWh</span>
+            </article>
+          </div>
+
+          <!-- Main Analytics Graph + Room Breakdown -->
+          <div class="analytics-main-grid">
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" id="analyticsChartTitle">Daily Consumption by Room (kWh)</h2>
+                  <p class="card-subtitle" id="analyticsChartSubtitle">Hour-by-hour simulated breakdown across Bedroom, Living Room, and Kitchen</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="clearAnomalyBtn" hidden>Clear Highlight</button>
+              </div>
+              <div class="chart-wrap chart-wrap-xl">
+                <canvas id="analyticsMainChart" aria-label="Interactive energy analytics chart"></canvas>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Room Comparison</h2>
+                  <p class="card-subtitle" id="roomBreakdownSubtitle">Share of selected period (kWh)</p>
+                </div>
+              </div>
+              <div class="chart-wrap chart-wrap-donut">
+                <canvas id="analyticsDonutChart" aria-label="Room share comparison doughnut chart"></canvas>
+              </div>
+              <div class="breakdown-table" id="analyticsRoomTable">
+                <!-- Populated by JS -->
+              </div>
+            </article>
+          </div>
+
+          <!-- Unusual Consumption Patterns -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <div class="title-with-pill">
+                  <h2 class="card-title">Unusual Consumption Patterns</h2>
+                  <span class="status-pill status-warn">Sample Anomaly Data</span>
+                </div>
+                <p class="card-subtitle">Example spikes identified in the simulated dataset — click any item to highlight it on the chart above</p>
+              </div>
+            </div>
+            <div class="anomaly-grid" id="anomalyGrid">
+              <!-- Populated by JS -->
+            </div>
+          </article>
+        </section>
+
+        <!-- ===================== SECTION 4: BILL ESTIMATOR ===================== -->
+        <section class="view" id="view-bill" data-view="bill" aria-label="Bill Estimator">
+          <div class="bill-grid">
+            <!-- Left Controls Panel -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Budget & Tariff Settings</h2>
+                  <p class="card-subtitle">Adjust values below — changes save locally in your browser</p>
+                </div>
+                <span class="saved-indicator" id="savedIndicator">Saved locally</span>
+              </div>
+
+              <div class="form-stack">
+                <div class="form-group">
+                  <div class="form-label-row">
+                    <label for="budgetInput">Monthly Electricity Budget (₹)</label>
+                    <span class="form-value-hint tabular" id="budgetSliderLabel">₹3,500</span>
+                  </div>
+                  <div class="input-with-prefix">
+                    <span class="input-prefix">₹</span>
+                    <input type="number" id="budgetInput" min="500" max="50000" step="100" value="3500">
+                  </div>
+                  <input type="range" id="budgetSlider" min="500" max="15000" step="100" value="3500" aria-label="Monthly electricity budget slider">
+                  <div class="preset-row">
+                    <button type="button" class="chip-btn" data-budget-preset="2000">₹2,000</button>
+                    <button type="button" class="chip-btn" data-budget-preset="3500">₹3,500</button>
+                    <button type="button" class="chip-btn" data-budget-preset="5000">₹5,000</button>
+                    <button type="button" class="chip-btn" data-budget-preset="7500">₹7,500</button>
+                  </div>
+                </div>
+
+                <div class="form-divider"></div>
+
+                <div class="form-group">
+                  <div class="form-label-row">
+                    <label for="tariffInput">Electricity Tariff (₹ per kWh)</label>
+                    <span class="form-value-hint tabular" id="tariffSliderLabel">₹7.00 / kWh</span>
+                  </div>
+                  <div class="input-with-prefix">
+                    <span class="input-prefix">₹</span>
+                    <input type="number" id="tariffInput" min="1" max="25" step="0.25" value="7">
+                  </div>
+                  <div class="preset-row">
+                    <button type="button" class="chip-btn" data-tariff-preset="5.5">₹5.50</button>
+                    <button type="button" class="chip-btn" data-tariff-preset="7">₹7.00</button>
+                    <button type="button" class="chip-btn" data-tariff-preset="8.5">₹8.50</button>
+                    <button type="button" class="chip-btn" data-tariff-preset="10">₹10.00</button>
+                  </div>
+                  <p class="form-help">Uses a simple flat-rate estimate. Actual utility bills vary by state slab rates, fixed charges, fuel surcharges, and taxes.</p>
+                </div>
+
+                <div class="form-divider"></div>
+
+                <div class="form-group">
+                  <div class="form-label-row">
+                    <label for="cycleDayInput">Billing Cycle Day (out of 30)</label>
+                    <span class="form-value-hint tabular" id="cycleDayLabel">Day 18 of 30</span>
+                  </div>
+                  <input type="range" id="cycleDaySlider" min="1" max="30" step="1" value="18" aria-label="Billing cycle day slider">
+                  <input type="number" id="cycleDayInput" min="1" max="30" step="1" value="18" class="sr-only-mobile-hidden">
+                </div>
+
+                <label class="toggle-row" for="fixedChargeToggle">
+                  <div>
+                    <span class="toggle-title">Include sample fixed meter charge</span>
+                    <span class="toggle-desc">Adds ₹150/month optional baseline fee to estimate</span>
+                  </div>
+                  <span class="switch">
+                    <input type="checkbox" id="fixedChargeToggle">
+                    <span class="slider"></span>
+                  </span>
+                </label>
+
+                <div class="form-actions">
+                  <button type="button" class="btn btn-secondary" id="resetSettingsBtn">Reset Defaults</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Right Bill Summary & Visualizations -->
+            <div class="bill-right-stack">
+              <article class="card bill-hero-card">
+                <div class="bill-hero-top">
+                  <div>
+                    <span class="kpi-label">Projected Monthly Bill (Simulated)</span>
+                    <div class="bill-hero-value tabular" id="billProjectedValue">₹--</div>
+                    <p class="bill-hero-sub tabular" id="billProjectedSub">-- kWh projected across 30 days</p>
+                  </div>
+                  <span class="status-pill status-good" id="billBudgetBadge">Within Budget</span>
+                </div>
+
+                <div class="bill-gauge-block">
+                  <div class="bill-gauge-labels">
+                    <span id="billPctText" class="tabular">--% of ₹-- budget</span>
+                    <span id="billDeltaText" class="tabular">-- remaining</span>
+                  </div>
+                  <div class="progress-track progress-lg" role="progressbar" aria-label="Projected monthly spend against budget" id="billProgressWrap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="progress-fill" id="billProgressFill"></div>
+                  </div>
+                </div>
+
+                <div class="bill-mini-metrics">
+                  <div class="bill-mini-metric">
+                    <span>Month-to-Date</span>
+                    <strong class="tabular" id="billMtdCost">₹--</strong>
+                  </div>
+                  <div class="bill-mini-metric">
+                    <span>Avg Daily Cost</span>
+                    <strong class="tabular" id="billAvgDailyCost">₹--/day</strong>
+                  </div>
+                  <div class="bill-mini-metric">
+                    <span>Daily kWh Allowance</span>
+                    <strong class="tabular" id="billAllowedKwh">-- kWh/day</strong>
+                  </div>
+                </div>
+
+                <div class="guidance-callout" id="billGuidanceBox">
+                  <!-- Populated by JS -->
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Budget vs Estimated Spend</h2>
+                    <p class="card-subtitle">Comparison of accrued, projected, and budgeted charges (₹)</p>
+                  </div>
+                </div>
+                <div class="chart-wrap chart-wrap-sm">
+                  <canvas id="billComparisonChart" aria-label="Budget versus estimated spend chart"></canvas>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Room Cost Contribution + Tariff Sensitivity -->
+          <div class="bill-bottom-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Projected Room-Wise Bill Share</h2>
+                  <p class="card-subtitle">Estimated contribution of each room to the monthly bill</p>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Room</th>
+                      <th class="num">MTD (kWh)</th>
+                      <th class="num">Projected (kWh)</th>
+                      <th class="num">Share</th>
+                      <th class="num">Est. Charge</th>
+                    </tr>
+                  </thead>
+                  <tbody id="billRoomTableBody">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Tariff Sensitivity Check</h2>
+                  <p class="card-subtitle">How projected monthly bill shifts across flat-rate tariffs</p>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tariff Rate</th>
+                      <th class="num">Projected Bill</th>
+                      <th class="num">vs Budget</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tariffSensitivityBody">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===================== SECTION 5: SMART RECOMMENDATIONS ===================== -->
+        <section class="view" id="view-recommendations" data-view="recommendations" aria-label="Smart Recommendations">
+          <!-- Prototype Transparency Notice -->
+          <div class="prototype-notice" role="note">
+            <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 16v-4"></path>
+              <path d="M12 8h.01"></path>
+            </svg>
+            <div>
+              <strong>Prototype Recommendations — Not Actual AI Hardware Insights</strong>
+              <p>These practical suggestions are generated using simple rule-based logic from simulated readings and your budget settings. No live sensors, ESP32 telemetry, or AI models are connected.</p>
+            </div>
+          </div>
+
+          <!-- Top Summary Strip -->
+          <div class="rec-summary-grid">
+            <article class="card rec-spotlight-card">
+              <div class="rec-spotlight-head">
+                <span class="status-pill status-peak">Highest-Consuming Room</span>
+                <button type="button" class="link-btn" id="recInspectTopBtn">Inspect room →</button>
+              </div>
+              <h2 class="rec-spotlight-title" id="recTopRoomName">Bedroom</h2>
+              <p class="rec-spotlight-desc" id="recTopRoomDesc">Currently leading simulated household usage.</p>
+              <div class="rec-spotlight-stats">
+                <div>
+                  <span>Live Load</span>
+                  <strong class="tabular" id="recTopRoomWatts">-- W</strong>
+                </div>
+                <div>
+                  <span>Today</span>
+                  <strong class="tabular" id="recTopRoomKwh">-- kWh</strong>
+                </div>
+                <div>
+                  <span>Est. Monthly</span>
+                  <strong class="tabular" id="recTopRoomBill">₹--</strong>
+                </div>
+              </div>
+            </article>
+
+            <article class="card rec-savings-card">
+              <span class="kpi-label">Simulated Monthly Savings Potential</span>
+              <div class="rec-savings-value tabular" id="recPotentialTotal">₹--</div>
+              <p class="kpi-note tabular" id="recPotentialKwh">Up to -- kWh/month if suggestions are applied</p>
+              <div class="progress-track kpi-progress">
+                <div class="progress-fill" id="recAppliedBar" style="width: 0%;"></div>
+              </div>
+              <div class="kpi-foot">
+                <span class="kpi-meta tabular" id="recAppliedSummary">0 of 0 applied</span>
+                <span class="kpi-note tabular" id="recAppliedSavings">₹0 saved</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Filters -->
+          <div class="rec-filter-bar">
+            <div class="chip-group" role="tablist" aria-label="Filter recommendations">
+              <button type="button" class="chip-btn active" data-rec-filter="all" role="tab" aria-selected="true">All</button>
+              <button type="button" class="chip-btn" data-rec-filter="high" role="tab" aria-selected="false">High Impact</button>
+              <button type="button" class="chip-btn" data-rec-filter="bedroom" role="tab" aria-selected="false">Bedroom</button>
+              <button type="button" class="chip-btn" data-rec-filter="living" role="tab" aria-selected="false">Living Room</button>
+              <button type="button" class="chip-btn" data-rec-filter="kitchen" role="tab" aria-selected="false">Kitchen</button>
+              <button type="button" class="chip-btn" data-rec-filter="applied" role="tab" aria-selected="false">Applied</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="resetRecsBtn">Reset Applied Status</button>
+          </div>
+
+          <!-- Dynamic Recommendation Cards -->
+          <div class="rec-cards-grid" id="recCardsGrid">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Clean Footer -->
+        <footer class="app-footer">
+          <span><strong>StrongBridge</strong> · WattSavvy Prototype</span>
+          <span>Demonstration interface with simulated electricity data only. Hardware is not connected.</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
